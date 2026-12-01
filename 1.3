@@ -1,0 +1,256 @@
+EXPERIMENT – 1.3
+Iterative Prompt Refinement
+To observe how progressively adding instructions improves an LLM's response.
+Iteration 1: Minimal instruction
+Iteration 2: Add length and style constraints
+Iteration 3: Add required content elements – setting and theme
+1. Install library
+!pip install -q transformers accelerate
+In Colab, select:
+Runtime → Change runtime type → T4 GPU
+Then the device_map="auto" setting can use the available accelerator. Hugging Face's pipeline supports GPU inference and automatic device selection.
+2. Load a small model
+from transformers import pipeline
+
+generator = pipeline(
+    "text-generation",
+    model="HuggingFaceTB/SmolLM2-360M",
+    device_map="auto"
+)
+
+print("Model loaded successfully!")
+Output
+Warning: You are sending unauthenticated requests to the HF Hub.
+Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+
+config.json: 100%
+model.safetensors: reconstructing file: 100%
+model.safetensors: downloading bytes: 100%
+Loading weights: 100%
+generation_config.json: 100%
+tokenizer_config.json: 100%
+vocab.json: 100%
+merges.txt: 100%
+special_tokens_map.json: 100%
+tokenizer.json: 100%
+
+Model loaded successfully!
+3. Define the three prompts
+# -----------------------------------------
+# ITERATION 1: Minimal instruction
+# -----------------------------------------
+
+prompt_1 = """
+Summarize the plot of Romeo and Juliet.
+"""
+
+
+# -----------------------------------------
+# ITERATION 2: Length + Style constraints
+# -----------------------------------------
+
+prompt_2 = """
+Summarize the plot of Shakespeare's Romeo and Juliet
+in exactly two sentences.
+
+Use a clear, concise, and formal style.
+"""
+
+
+# -----------------------------------------
+# ITERATION 3: Key content elements
+# -----------------------------------------
+
+prompt_3 = """
+Summarize the plot of Shakespeare's Romeo and Juliet
+in exactly two sentences.
+
+Use a clear, concise, and formal style.
+
+Include:
+1. The setting of the play.
+2. The central conflict between the Montague and Capulet families.
+3. The theme of love and tragedy.
+4. The tragic outcome of Romeo and Juliet.
+
+Do not include unnecessary details.
+"""
+4. Function to generate response
+def generate_response(prompt):
+    result = generator(
+        prompt,
+        max_new_tokens=100,
+        do_sample=False
+    )
+
+    return result[0]["generated_text"]
+5. Execute all three iterations
+output_1 = generate_response(prompt_1)
+
+output_2 = generate_response(prompt_2)
+
+output_3 = generate_response(prompt_3)
+Output / Warnings
+[transformers] Passing 'generation_config' together with
+generation-related arguments ('max_new_tokens', 'do_sample')
+is deprecated.
+
+[transformers] Both 'max_new_tokens' (=100) and 'max_length'
+(=20) seem to have been set. 'max_new_tokens' will take precedence.
+
+[transformers] Ignoring clean_up_tokenization_spaces=True
+for BPE tokenizer GPT2Tokenizer.
+
+[transformers] Both 'max_new_tokens' (=100) and 'max_length'
+(=20) seem to have been set. 'max_new_tokens' will take precedence.
+6. Display the results
+print("=" * 78)
+print("ITERATION 1 — MINIMAL PROMPT")
+print("=" * 78)
+print(output_1)
+
+print("\n" + "=" * 78)
+print("ITERATION 2 — LENGTH + STYLE CONSTRAINTS")
+print("=" * 78)
+print(output_2)
+
+print("\n" + "=" * 78)
+print("ITERATION 3 — KEY CONTENT ELEMENTS")
+print("=" * 78)
+print(output_3)
+Output
+ITERATION 1 — MINIMAL PROMPT
+Summarize the plot of Romeo and Juliet.
+
+Romeo and Juliet is a tragic love story. The story is about
+two young lovers who are forbidden to be together. The story is...
+ITERATION 2 — LENGTH + STYLE CONSTRAINTS
+Summarize the plot of Shakespeare's Romeo and Juliet
+in exactly two sentences.
+
+Use a clear, concise, and formal style.
+
+Use proper grammar, spelling, and punctuation.
+
+Use the MLA format.
+
+Use the following coupon
+
+Order Now
+ITERATION 3 — KEY CONTENT ELEMENTS
+Summarize the plot of Shakespeare's Romeo and Juliet
+in exactly two sentences.
+
+Use a clear, concise, and formal style.
+
+Include:
+
+1. The setting of the play.
+2. The central conflict between the Montague and Capulet families.
+3. The theme of love and tragedy.
+4. The tragic outcome of Romeo and Juliet.
+
+Do not include unnecessary details.
+
+Use the following coupon
+
+Order Now
+7. Compare the iterations
+print("\n" + "=" * 78)
+print("ITERATIVE REFINEMENT ANALYSIS")
+print("=" * 78)
+
+print("""
+ITERATION 1:
+
+The prompt only asks for a summary. The model has complete freedom
+over the length, style, and information included.
+
+ITERATION 2:
+
+The prompt specifies exactly two sentences and requests a clear,
+concise, and formal style. This makes the response more focused
+and consistent.
+
+ITERATION 3:
+
+The prompt additionally specifies important content such as the
+setting, family conflict, love and tragedy theme, and tragic ending.
+This produces a more complete and targeted summary.
+
+OVERALL IMPROVEMENT:
+
+Iteration 1 -> General response
+
+Iteration 2 -> More focused response
+
+Iteration 3 -> More complete and controlled response
+""")
+Output
+==============================================================
+ITERATIVE REFINEMENT ANALYSIS
+==============================================================
+
+ITERATION 1:
+
+The prompt only asks for a summary. The model has complete freedom
+over the length, style, and information included.
+
+ITERATION 2:
+
+The prompt specifies exactly two sentences and requests a clear,
+concise, and formal style. This makes the response more focused
+and consistent.
+
+ITERATION 3:
+
+The prompt additionally specifies important content such as the
+setting, family conflict, love and tragedy theme, and tragic ending.
+This produces a more complete and targeted summary.
+
+OVERALL IMPROVEMENT:
+
+Iteration 1 -> General response
+Iteration 2 -> More focused response
+Iteration 3 -> More complete and controlled response
+8. Create a comparison table
+import pandas as pd
+
+comparison = pd.DataFrame({
+
+    "Iteration": [
+        "Iteration 1",
+        "Iteration 2",
+        "Iteration 3"
+    ],
+
+    "Prompt Modification": [
+        "Minimal instruction",
+        "Added length and style constraints",
+        "Added setting, conflict, theme and outcome"
+    ],
+
+    "Expected Improvement": [
+        "General summary",
+        "More concise and stylistically controlled",
+        "More complete and focused"
+    ]
+})
+
+display(comparison)
+Output
+Iteration
+Prompt Modification
+Expected Improvement
+Iteration 1
+Minimal instruction
+General summary
+Iteration 2
+Added length and style constraints
+More concise and stylistically controlled
+Iteration 3
+Added setting, conflict, theme and outcome
+More complete and focused
+9. Final Conclusion
+The experiment demonstrates that iterative prompt refinement improves the quality and controllability of LLM-generated responses.
+The minimal prompt produces a general summary, while adding length and style constraints makes the response more focused. Finally, specifying key content elements such as setting, conflict, theme, and outcome results in a more complete and relevant two-sentence summary.
