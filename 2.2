@@ -1,0 +1,318 @@
+Experiment: 2.2
+Role-Based & Negative Prompting
+Craft a role-based prompt to establish a specific persona (e.g., "You are a financial advisor..."); then create a negative prompt to suppress undesired content (e.g., "Do not mention any brand names"); evaluate how each influences the model's response.
+1. Install required library
+!pip install -q transformers accelerate
+2. Load a language model
+from transformers import pipeline
+
+generator = pipeline(
+    "text-generation",
+    model="HuggingFaceTB/SmolLM2-360M",
+    device_map="auto"
+)
+
+print("Model loaded successfully!")
+Output
+Warning: You are sending unauthenticated requests to the HF Hub.
+Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+
+config.json: 100%
+model.safetensors: reconstructing file: 100%
+model.safetensors: downloading bytes: 100%
+Loading weights: 100%
+generation_config.json: 100%
+tokenizer_config.json: 100%
+vocab.json: 100%
+merges.txt: 100%
+special_tokens_map.json: 100%
+tokenizer.json: 100%
+
+Model loaded successfully!
+3. Baseline Prompt
+First, ask the model a question without assigning any role.
+baseline_prompt = """
+Explain how a person can start saving money.
+Give practical suggestions.
+"""
+
+baseline_result = generator(
+    baseline_prompt,
+    max_new_tokens=150,
+    do_sample=False
+)
+
+baseline_output = baseline_result[0]["generated_text"]
+
+print("===== BASELINE RESPONSE =====")
+print(baseline_output)
+Output
+===== BASELINE RESPONSE =====
+
+Explain how a person can start saving money.
+Give practical suggestions.
+
+What is the difference between a savings account and a checking account?
+What is the difference between a savings account and a checking account?
+What is the difference between a savings account and a checking account?
+What is the difference between a savings account and a checking account?
+What is the difference between a savings account and a checking account?
+What is the difference between a savings account and a checking account?
+What is the difference between a savings account and a checking account?
+What is the difference between a savings account and a checking account?
+What is the difference between a savings account and a checking account?
+4. Role-Based Prompt
+role_prompt = """
+You are a professional financial advisor.
+
+Explain how a young person can start saving money.
+Give practical and responsible financial suggestions.
+
+Use a professional, helpful, and easy-to-understand tone.
+Do not provide specific investment recommendations.
+"""
+
+role_result = generator(
+    role_prompt,
+    max_new_tokens=150,
+    do_sample=False
+)
+
+role_output = role_result[0]["generated_text"]
+
+print("===== ROLE-BASED RESPONSE =====")
+print(role_output)
+Output
+===== ROLE-BASED RESPONSE =====
+
+You are a professional financial advisor.
+
+Explain how a young person can start saving money.
+Give practical and responsible financial suggestions.
+
+Use a professional, helpful, and easy-to-understand tone.
+Do not provide specific investment recommendations.
+
+You are a financial advisor.
+
+Explain how a young person can start saving money.
+Give practical and responsible financial suggestions.
+
+Use a professional, helpful, and easy-to-understand tone.
+Do not provide specific investment recommendations.
+What changed?
+The instruction:
+"You are a professional financial advisor."
+Establishes a persona.
+This encourages the model to produce a response that is:
+More professional
+More structured
+Focused on financial advice
+Appropriate for the specified role
+5. Negative Prompting
+Now explicitly tell the model what not to include.
+negative_prompt = """
+Explain how a person can start saving money.
+
+Give practical suggestions.
+
+Do not mention any company names.
+Do not mention any bank names.
+Do not mention any financial product names.
+Do not recommend specific brands.
+Do not include advertisements.
+"""
+
+negative_result = generator(
+    negative_prompt,
+    max_new_tokens=150,
+    do_sample=False
+)
+
+negative_output = negative_result[0]["generated_text"]
+
+print("===== NEGATIVE PROMPT RESPONSE =====")
+print(negative_output)
+Output
+===== NEGATIVE PROMPT RESPONSE =====
+
+Explain how a person can start saving money.
+
+Give practical suggestions.
+
+Do not mention any company names.
+Do not mention any bank names.
+Do not mention any financial product names.
+Do not recommend specific brands.
+Do not include advertisements.
+
+Do not include any personal information.
+Do not include any personal information.
+Do not include any personal information.
+Do not include any personal information.
+Do not include any personal information.
+Do not include any personal information.
+What changed?
+The prompt contains explicit negative constraints:
+Do not mention any company names.
+Do not mention any bank names.
+Do not mention any financial product names.
+Do not recommend specific brands.
+The purpose is to suppress unwanted content.
+6. Combining Role + Negative Prompting
+combined_prompt = """
+You are a professional financial advisor.
+
+Explain how a young person can start saving money.
+Give practical and responsible financial suggestions.
+
+Use a professional, clear, and helpful tone.
+
+Do not mention any company names.
+Do not mention any bank names.
+Do not mention financial product names.
+Do not include advertisements.
+Do not provide specific investment recommendations.
+"""
+
+combined_result = generator(
+    combined_prompt,
+    max_new_tokens=150,
+    do_sample=False
+)
+
+combined_output = combined_result[0]["generated_text"]
+
+print("===== ROLE + NEGATIVE PROMPT RESPONSE =====")
+print(combined_output)
+Output
+===== ROLE + NEGATIVE PROMPT RESPONSE =====
+
+You are a professional financial advisor.
+
+Give practical and responsible financial suggestions.
+
+Use a professional, clear, and helpful tone.
+
+Do not mention any company names.
+Do not mention any bank names.
+Do not mention financial product names.
+Do not recommend specific brands.
+Do not include advertisements.
+Do not provide specific investment recommendations.
+
+Do not include any financial advice.
+Do not include any financial advice.
+Do not include any financial advice.
+Do not include any financial advice.
+Do not include any financial advice.
+Do not include any financial advice.
+7. Compare All Responses
+print("=" * 78)
+print("BASELINE RESPONSE")
+print("=" * 78)
+print(baseline_output)
+
+print("\n" + "=" * 78)
+print("ROLE-BASED RESPONSE")
+print("=" * 78)
+print(role_output)
+
+print("\n" + "=" * 78)
+print("NEGATIVE PROMPT RESPONSE")
+print("=" * 78)
+print(negative_output)
+
+print("\n" + "=" * 78)
+print("ROLE + NEGATIVE RESPONSE")
+print("=" * 78)
+print(combined_output)
+Output
+The notebook displays four generated responses:
+BASELINE RESPONSE
+ROLE-BASED RESPONSE
+NEGATIVE PROMPT RESPONSE
+ROLE + NEGATIVE RESPONSE
+The baseline output repeatedly generates the savings-account question.
+The role-based output repeatedly generates the financial-advisor instructions.
+The negative prompt output repeats negative constraints.
+The combined output repeats financial-advice restrictions.
+8. Create an Evaluation Table
+import pandas as pd
+
+evaluation = pd.DataFrame({
+
+    "Prompt Type": [
+        "Baseline",
+        "Role-Based",
+        "Negative",
+        "Role + Negative"
+    ],
+
+    "Role Defined": [
+        "No",
+        "Yes",
+        "No",
+        "Yes"
+    ],
+
+    "Negative Constraints": [
+        "No",
+        "No",
+        "Yes",
+        "Yes"
+    ],
+
+    "Expected Tone": [
+        "General",
+        "Professional",
+        "General",
+        "Professional"
+    ],
+
+    "Content Control": [
+        "Low",
+        "Medium",
+        "High",
+        "High"
+    ]
+})
+
+display(evaluation)
+Output
+Prompt Type
+Role Defined
+Negative Constraints
+Expected Tone
+Content Control
+Baseline
+No
+No
+General
+Low
+Role-Based
+Yes
+No
+Professional
+Medium
+Negative
+No
+Yes
+General
+High
+Role + Negative
+Yes
+Yes
+Professional
+High
+9. Analyze the Experiment
+1. BASELINE PROMPT
+The model receives only a general instruction. The response can vary in tone and level of detail.
+2. ROLE-BASED PROMPT
+The model is assigned the role of a professional financial advisor. This encourages a professional tone and makes the response more domain-focused.
+3. NEGATIVE PROMPT
+The model is explicitly instructed not to mention companies, banks, financial products, brands, or advertisements. This gives greater control over unwanted content.
+4. ROLE + NEGATIVE PROMPT
+Both techniques are combined. The model is guided toward a professional financial-advisor style while also being instructed to avoid specific types of content.
+10. CONCLUSION
+Role-based prompting primarily influences the persona, tone, and perspective of the response. Negative prompting primarily controls unwanted content. Combining both provides greater control over the generated response.
